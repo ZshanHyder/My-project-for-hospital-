@@ -1,0 +1,7 @@
+{
+  "name": "Alkhair Dental Portal",
+  "description": "Professional dental prescription and patient management system for Dr. Asfar Hussain.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

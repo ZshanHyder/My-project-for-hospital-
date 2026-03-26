@@ -1,0 +1,22 @@
+{
+  "short_name": "Alkhair Dental",
+  "name": "Alkhair Dental Associates Portal",
+  "icons": [
+    {
+      "src": "https://picsum.photos/seed/dental/192/192",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://picsum.photos/seed/dental/512/512",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "scope": "/",
+  "theme_color": "#0f172a",
+  "description": "Dental Prescription Management System"
+}

@@ -1,0 +1,115 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - displayName: string (required)
+    //   - role: string (required, 'admin' | 'doctor' | 'staff')
+    //
+    // Collection: patients
+    // Document ID: {patientId}
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required, size < 100)
+    //   - age: string (required, size < 20)
+    //   - gender: string (optional, enum)
+    //   - phone: string (optional, size < 20)
+    //   - createdAt: string (required, ISO 8601)
+    //
+    // Collection: prescriptions
+    // Document ID: {prescriptionId}
+    // Fields:
+    //   - id: string (required)
+    //   - patientId: string (required)
+    //   - patientName: string (required)
+    //   - patientAge: string (required)
+    //   - date: string (required, ISO 8601)
+    //   - medications: list (required, max 20)
+    //   - diagnosis: list (optional, max 10)
+    //   - treatment: list (optional, max 10)
+    //   - advice: string (optional, size < 1000)
+    //   - createdAt: string (required, ISO 8601)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "zshanhyder2@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isDoctor() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor' || isAdmin());
+    }
+
+    function isStaff() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' || isDoctor());
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}.*");
+    }
+
+    // Domain Validators
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.role in ['admin', 'doctor', 'staff'];
+    }
+
+    function isValidPatient(data) {
+      return data.keys().hasAll(['id', 'name', 'age', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.age is string && data.age.size() > 0 && data.age.size() < 20 &&
+             data.createdAt is string && isValidDateString(data.createdAt);
+    }
+
+    function isValidPrescription(data) {
+      return data.keys().hasAll(['id', 'patientId', 'patientName', 'patientAge', 'date', 'medications', 'createdAt']) &&
+             data.medications is list && data.medications.size() <= 20 &&
+             data.date is string && isValidDateString(data.date) &&
+             data.createdAt is string && isValidDateString(data.createdAt);
+    }
+
+    // Rules
+    match /users/{uid} {
+      allow read: if isAuthenticated() && (request.auth.uid == uid || isAdmin());
+      allow create: if isAuthenticated() && uid == request.auth.uid && isValidUser(request.resource.data) && (request.resource.data.role != 'admin' || isAdmin());
+      allow update: if isAuthenticated() && uid == request.auth.uid && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /patients/{patientId} {
+      allow read: if isStaff();
+      allow create: if isStaff() && isValidPatient(request.resource.data);
+      allow update: if isStaff() && isValidPatient(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /prescriptions/{prescriptionId} {
+      allow read: if isStaff();
+      allow create: if isDoctor() && isValidPrescription(request.resource.data);
+      allow update: if isDoctor() && isValidPrescription(request.resource.data);
+      allow delete: if isAdmin();
+    }
+  }
+}
