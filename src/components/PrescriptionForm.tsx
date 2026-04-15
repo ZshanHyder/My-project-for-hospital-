@@ -7,18 +7,21 @@ import { format } from 'date-fns';
 
 interface PrescriptionFormProps {
   onSave: (prescription: Partial<Prescription>) => void;
+  initialData?: Prescription;
+  onCancel?: () => void;
 }
 
-export function PrescriptionForm({ onSave }: PrescriptionFormProps) {
-  const [patientName, setPatientName] = useState('');
-  const [patientAge, setPatientAge] = useState('');
-  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [diagnosis, setDiagnosis] = useState<string[]>(['']);
-  const [treatment, setTreatment] = useState<string[]>(['']);
-  const [medications, setMedications] = useState<Medication[]>([
+export function PrescriptionForm({ onSave, initialData, onCancel }: PrescriptionFormProps) {
+  const [patientName, setPatientName] = useState(initialData?.patientName || '');
+  const [patientAge, setPatientAge] = useState(initialData?.patientAge || '');
+  const [date, setDate] = useState(initialData?.date || format(new Date(), 'yyyy-MM-dd'));
+  const [diagnosis, setDiagnosis] = useState<string[]>(initialData?.diagnosis || ['']);
+  const [treatment, setTreatment] = useState<string[]>(initialData?.treatment || ['']);
+  const [medications, setMedications] = useState<Medication[]>(initialData?.medications || [
     { name: '', dosage: '', duration: '' }
   ]);
-  const [advice, setAdvice] = useState('');
+  const [advice, setAdvice] = useState(initialData?.advice || '');
+  const [notes, setNotes] = useState(initialData?.notes || '');
 
   const addDiagnosis = () => setDiagnosis([...diagnosis, '']);
   const removeDiagnosis = (index: number) => setDiagnosis(diagnosis.filter((_, i) => i !== index));
@@ -54,7 +57,9 @@ export function PrescriptionForm({ onSave }: PrescriptionFormProps) {
       treatment: treatment.filter(t => t.trim() !== ''),
       medications: medications.filter(m => m.name.trim() !== ''),
       advice,
-      createdAt: new Date().toISOString()
+      notes,
+      createdAt: initialData?.createdAt || new Date().toISOString(),
+      patientId: initialData?.patientId || ''
     });
   };
 
@@ -66,23 +71,27 @@ export function PrescriptionForm({ onSave }: PrescriptionFormProps) {
     >
       <div className="bg-slate-900 px-8 py-6 text-white flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold">New Prescription</h2>
-          <p className="text-slate-400 text-sm mt-1">Fill in the patient details and prescription information</p>
+          <h2 className="text-2xl font-bold">{initialData ? 'Edit Prescription' : 'New Prescription'}</h2>
+          <p className="text-slate-400 text-sm mt-1">
+            {initialData ? 'Update the prescription information' : 'Fill in the patient details and prescription information'}
+          </p>
         </div>
         <div className="flex gap-3">
-          <button 
-            type="button"
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors text-sm font-medium"
-          >
-            <Printer size={18} />
-            Print Preview
-          </button>
+          {onCancel && (
+            <button 
+              type="button"
+              onClick={onCancel}
+              className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors text-sm font-medium"
+            >
+              Cancel
+            </button>
+          )}
           <button 
             onClick={handleSubmit}
             className="flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 rounded-lg transition-colors text-sm font-medium"
           >
             <Save size={18} />
-            Save Prescription
+            {initialData ? 'Update Prescription' : 'Save Prescription'}
           </button>
         </div>
       </div>
@@ -262,14 +271,25 @@ export function PrescriptionForm({ onSave }: PrescriptionFormProps) {
           </div>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-bold text-slate-900 uppercase tracking-wider">Additional Advice / Notes</label>
-          <textarea 
-            value={advice}
-            onChange={(e) => setAdvice(e.target.value)}
-            placeholder="Any additional instructions for the patient..."
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none min-h-[100px]"
-          />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-slate-900 uppercase tracking-wider">Patient Advice (Visible to Patient)</label>
+            <textarea 
+              value={advice}
+              onChange={(e) => setAdvice(e.target.value)}
+              placeholder="Instructions for the patient..."
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none min-h-[100px]"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-slate-900 uppercase tracking-wider">Internal Consultation Notes (Private)</label>
+            <textarea 
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Internal notes for medical history..."
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none min-h-[100px]"
+            />
+          </div>
         </div>
       </form>
     </motion.div>

@@ -5,6 +5,20 @@ export interface Patient {
   gender?: 'Male' | 'Female' | 'Other';
   phone?: string;
   createdAt: string;
+  password?: string; // For patient login
+  isRegistered?: boolean;
+}
+
+export interface Appointment {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  doctorName: string;
+  date: string;
+  time: string;
+  status: 'scheduled' | 'completed' | 'cancelled';
+  notes?: string;
+  createdAt: string;
 }
 
 export interface Medication {
@@ -24,6 +38,7 @@ export interface Prescription {
   treatment: string[];
   medications: Medication[];
   advice?: string;
+  notes?: string; // Internal consultation notes
   nextVisit?: string;
   createdAt: string;
 }
@@ -47,4 +62,5 @@ export interface UserProfile {
   hospitalAddress?: string;
   hospitalPhone?: string;
   doctors?: DoctorInfo[];
+  isApproved?: boolean;
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Printer, ArrowLeft, Calendar, User, ClipboardList, Pill, MapPin, Phone, MessageSquare } from 'lucide-react';
+import { Printer, ArrowLeft, Calendar, User, ClipboardList, Pill, MapPin, Phone, MessageSquare, Edit2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Prescription, UserProfile } from '../types';
 import { format } from 'date-fns';
@@ -10,9 +10,10 @@ interface PrescriptionViewProps {
   onBack: () => void;
   userProfile?: UserProfile | null;
   patientPhone?: string;
+  onEdit?: () => void;
 }
 
-export function PrescriptionView({ prescription, onBack, userProfile, patientPhone }: PrescriptionViewProps) {
+export function PrescriptionView({ prescription, onBack, userProfile, patientPhone, onEdit }: PrescriptionViewProps) {
   const handlePrint = () => {
     window.print();
   };
@@ -37,6 +38,15 @@ export function PrescriptionView({ prescription, onBack, userProfile, patientPho
         <div className="flex gap-4">
           {patientPhone && (
             <WhatsAppButton phone={patientPhone} message={whatsappMessage} />
+          )}
+          {onEdit && (
+            <button 
+              onClick={onEdit}
+              className="flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-all"
+            >
+              <Edit2 size={20} />
+              Edit
+            </button>
           )}
           <button 
             onClick={handlePrint}

@@ -7,13 +7,28 @@ interface NewPatientModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (patient: Partial<Patient>) => void;
+  initialData?: Patient;
 }
 
-export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProps) {
-  const [name, setName] = useState('');
-  const [age, setAge] = useState('');
-  const [phone, setPhone] = useState('');
-  const [gender, setGender] = useState<'Male' | 'Female' | 'Other'>('Male');
+export function NewPatientModal({ isOpen, onClose, onSave, initialData }: NewPatientModalProps) {
+  const [name, setName] = useState(initialData?.name || '');
+  const [age, setAge] = useState(initialData?.age || '');
+  const [phone, setPhone] = useState(initialData?.phone || '');
+  const [gender, setGender] = useState<'Male' | 'Female' | 'Other'>(initialData?.gender || 'Male');
+
+  React.useEffect(() => {
+    if (initialData) {
+      setName(initialData.name);
+      setAge(initialData.age);
+      setPhone(initialData.phone || '');
+      setGender(initialData.gender || 'Male');
+    } else {
+      setName('');
+      setAge('');
+      setPhone('');
+      setGender('Male');
+    }
+  }, [initialData, isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,7 +37,7 @@ export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProp
       age,
       phone,
       gender,
-      createdAt: new Date().toISOString()
+      createdAt: initialData?.createdAt || new Date().toISOString()
     });
     onClose();
     setName('');
@@ -48,7 +63,7 @@ export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProp
             className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden relative z-10"
           >
             <div className="bg-slate-900 p-6 text-white flex justify-between items-center">
-              <h3 className="text-xl font-bold">Add New Patient</h3>
+              <h3 className="text-xl font-bold">{initialData ? 'Edit Patient Record' : 'Add New Patient'}</h3>
               <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-lg transition-colors">
                 <X size={20} />
               </button>
@@ -118,7 +133,7 @@ export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProp
                 className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-bold transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2"
               >
                 <Save size={20} />
-                Save Patient Record
+                {initialData ? 'Update Patient Record' : 'Save Patient Record'}
               </button>
             </form>
           </motion.div>

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Save, Hospital, User, Phone, MapPin, Stethoscope, Plus, Trash2, GraduationCap, Briefcase } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Save, Hospital, User, Phone, MapPin, Stethoscope, Plus, Trash2, GraduationCap, Briefcase, ShieldCheck, Check, X } from 'lucide-react';
 import { UserProfile, DoctorInfo } from '../types';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
 
 interface SettingsProps {
@@ -23,6 +23,56 @@ export function Settings({ userProfile, onUpdate }: SettingsProps) {
     qualifications: '',
     position: ''
   });
+
+  const [pendingAdmins, setPendingAdmins] = useState<UserProfile[]>([]);
+  const [isLoadingAdmins, setIsLoadingAdmins] = useState(false);
+
+  const isSuperAdmin = userProfile.email === 'zshanhyder2@gmail.com';
+
+  useEffect(() => {
+    if (isSuperAdmin) {
+      fetchPendingAdmins();
+    }
+  }, [isSuperAdmin]);
+
+  const fetchPendingAdmins = async () => {
+    setIsLoadingAdmins(true);
+    try {
+      const q = query(collection(db, 'users'), where('isApproved', '==', false));
+      const querySnapshot = await getDocs(q);
+      const admins: UserProfile[] = [];
+      querySnapshot.forEach((doc) => {
+        admins.push(doc.data() as UserProfile);
+      });
+      setPendingAdmins(admins);
+    } catch (error) {
+      console.error("Error fetching pending admins:", error);
+    } finally {
+      setIsLoadingAdmins(false);
+    }
+  };
+
+  const handleApproveAdmin = async (adminUid: string) => {
+    try {
+      const adminRef = doc(db, 'users', adminUid);
+      await updateDoc(adminRef, { isApproved: true });
+      setPendingAdmins(prev => prev.filter(a => a.uid !== adminUid));
+    } catch (error) {
+      console.error("Error approving admin:", error);
+    }
+  };
+
+  const handleRejectAdmin = async (adminUid: string) => {
+    // For now, just remove from list or we could delete the user doc
+    // Deleting the auth user requires admin SDK, so we just set a flag or leave it
+    try {
+      const adminRef = doc(db, 'users', adminUid);
+      await updateDoc(adminRef, { isApproved: null }); // Mark as rejected
+      setPendingAdmins(prev => prev.filter(a => a.uid !== adminUid));
+    } catch (error) {
+      console.error("Error rejecting admin:", error);
+    }
+  };
 
   const handleAddDoctor = () => {
     if (!newDoctor.name || !newDoctor.specialization) return;
@@ -247,6 +297,56 @@ export function Settings({ userProfile, onUpdate }: SettingsProps) {
             )}
           </div>
         </div>
+
+        {/* Admin Management Section - Only for Super Admin */}
+        {isSuperAdmin && (
+          <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 space-y-6">
+            <div className="flex items-center gap-2 text-slate-900 font-bold border-b border-slate-100 pb-4">
+              <ShieldCheck size={20} className="text-emerald-500" />
+              Admin Access Requests
+            </div>
+
+            <div className="space-y-4">
+              {isLoadingAdmins ? (
+                <p className="text-center text-slate-400 text-sm py-4">Loading requests...</p>
+              ) : pendingAdmins.length > 0 ? (
+                pendingAdmins.map((admin) => (
+                  <div key={admin.uid} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-100">
+                    <div className="flex items-center gap-4">
+                      <div className="bg-white p-2 rounded-lg text-blue-500 shadow-sm">
+                        <User size={20} />
+                      </div>
+                      <div>
+                        <p className="font-bold text-slate-900">{admin.displayName}</p>
+                        <p className="text-xs text-slate-500">{admin.email}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleApproveAdmin(admin.uid)}
+                        className="p-2 bg-emerald-100 text-emerald-600 rounded-lg hover:bg-emerald-200 transition-colors"
+                        title="Approve"
+                      >
+                        <Check size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRejectAdmin(admin.uid)}
+                        className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors"
+                        title="Reject"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-center text-slate-400 text-sm italic py-4">No pending access requests.</p>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex justify-end">
           <button

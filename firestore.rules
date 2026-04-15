@@ -13,6 +13,7 @@ service cloud.firestore {
     //   - email: string (required)
     //   - displayName: string (required)
     //   - role: string (required, 'admin' | 'doctor' | 'staff')
+    //   - isApproved: bool (optional)
     //
     // Collection: patients
     // Document ID: {patientId}
@@ -36,6 +37,7 @@ service cloud.firestore {
     //   - diagnosis: list (optional, max 10)
     //   - treatment: list (optional, max 10)
     //   - advice: string (optional, size < 1000)
+    //   - notes: string (optional, size < 2000)
     //   - createdAt: string (required, ISO 8601)
     //
     // ===============================================================
@@ -51,13 +53,17 @@ service cloud.firestore {
          (request.auth.token.email == "zshanhyder2@gmail.com" && request.auth.token.email_verified == true));
     }
 
+    function isApproved() {
+      return isAdmin() || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isApproved == true;
+    }
+
     function isDoctor() {
-      return isAuthenticated() && 
+      return isAuthenticated() && isApproved() && 
         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor' || isAdmin());
     }
 
     function isStaff() {
-      return isAuthenticated() && 
+      return isAuthenticated() && isApproved() && 
         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' || isDoctor());
     }
 
@@ -72,7 +78,7 @@ service cloud.firestore {
     // Domain Validators
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role']) &&
-             data.uid == request.auth.uid &&
+             data.uid is string &&
              isValidEmail(data.email) &&
              data.role in ['admin', 'doctor', 'staff'];
     }
@@ -88,14 +94,19 @@ service cloud.firestore {
       return data.keys().hasAll(['id', 'patientId', 'patientName', 'patientAge', 'date', 'medications', 'createdAt']) &&
              data.medications is list && data.medications.size() <= 20 &&
              data.date is string && isValidDateString(data.date) &&
-             data.createdAt is string && isValidDateString(data.createdAt);
+             data.createdAt is string && isValidDateString(data.createdAt) &&
+             (!('advice' in data) || (data.advice is string && data.advice.size() < 1000)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() < 2000));
     }
 
     // Rules
     match /users/{uid} {
       allow read: if isAuthenticated() && (request.auth.uid == uid || isAdmin());
       allow create: if isAuthenticated() && uid == request.auth.uid && isValidUser(request.resource.data) && (request.resource.data.role != 'admin' || isAdmin());
-      allow update: if isAuthenticated() && uid == request.auth.uid && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+      allow update: if isAuthenticated() && (
+        (uid == request.auth.uid && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin())) ||
+        (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isApproved']))
+      );
     }
 
     match /patients/{patientId} {

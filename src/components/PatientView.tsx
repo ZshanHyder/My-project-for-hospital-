@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, User, Calendar, Phone, FileText, Plus, Clock, MessageSquare } from 'lucide-react';
+import { ArrowLeft, User, Calendar, Phone, FileText, Plus, Clock, MessageSquare, Edit2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Patient, Prescription } from '../types';
 import { format } from 'date-fns';
@@ -11,9 +11,10 @@ interface PatientViewProps {
   onBack: () => void;
   onNewPrescription: () => void;
   onViewPrescription: (p: Prescription) => void;
+  onEdit: () => void;
 }
 
-export function PatientView({ patient, prescriptions, onBack, onNewPrescription, onViewPrescription }: PatientViewProps) {
+export function PatientView({ patient, prescriptions, onBack, onNewPrescription, onViewPrescription, onEdit }: PatientViewProps) {
   const patientPrescriptions = prescriptions.filter(p => p.patientId === patient.id);
   const lastPrescription = patientPrescriptions[0]; // Assuming sorted by date
 
@@ -37,6 +38,13 @@ export function PatientView({ patient, prescriptions, onBack, onNewPrescription,
               className="bg-slate-900 hover:bg-slate-800"
             />
           )}
+          <button 
+            onClick={onEdit}
+            className="flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-all"
+          >
+            <Edit2 size={20} />
+            Edit Profile
+          </button>
           <button 
             onClick={onNewPrescription}
             className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold shadow-lg shadow-emerald-500/20 transition-all hover:-translate-y-1"

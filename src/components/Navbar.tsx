@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogOut, Menu, User, PlusCircle, FileText, Users, Settings as SettingsIcon } from 'lucide-react';
+import { LogOut, Menu, User, PlusCircle, FileText, Users, Settings as SettingsIcon, HelpCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 interface NavbarProps {
@@ -14,6 +14,7 @@ export function Navbar({ onNavigate, onLogout, currentPage }: NavbarProps) {
     { id: 'new-prescription', label: 'New Prescription', icon: PlusCircle },
     { id: 'patients', label: 'Patients', icon: Users },
     { id: 'settings', label: 'Settings', icon: SettingsIcon },
+    { id: 'support', label: 'Support', icon: HelpCircle },
   ];
 
   return (
